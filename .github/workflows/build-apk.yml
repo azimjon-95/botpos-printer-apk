@@ -1,0 +1,92 @@
+# .github/workflows/build-apk.yml
+# Push qilish bilanoq APK avtomatik build bo'ladi
+# GitHub → Actions → Artifacts dan yuklab olasiz
+
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # Qo'lda ham ishga tushirish mumkin
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Kodni olish
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 2. Node.js o'rnatish
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # 3. Java o'rnatish (Android build uchun)
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # 4. Android SDK o'rnatish
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      # 5. Expo o'rnatish
+      - name: Setup Expo
+        uses: expo/expo-github-action@v8
+        with:
+          expo-version: latest
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      # 6. npm paketlar
+      - name: Install dependencies
+        run: npm ci
+
+      # 7. APK build (EAS orqali)
+      - name: Build APK
+        run: eas build --platform android --profile preview --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      # 8. APK ni yuklab olish va artifact sifatida saqlash
+      - name: Download APK
+        run: |
+          APK_URL=$(eas build:list --platform android --status finished --limit 1 --json --non-interactive | python3 -c "import sys,json; data=json.load(sys.stdin); print(data[0]['artifacts']['buildUrl'])" 2>/dev/null || echo "")
+          if [ -n "$APK_URL" ]; then
+            curl -L "$APK_URL" -o botpos-printer.apk
+          fi
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+      # 9. Artifact sifatida saqlash (Actions sahifasidan yuklanadi)
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: botpos-printer-${{ github.run_number }}
+          path: "*.apk"
+          retention-days: 30
+
+      # 10. Release yaratish (tag bo'lsa)
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: "*.apk"
+          name: BOT·POS Printer ${{ github.ref_name }}
+          body: |
+            ## BOT·POS Printer APK
+
+            ### O'rnatish
+            1. `botpos-printer.apk` ni yuklab oling
+            2. Telefoningizga yuboring
+            3. O'rnating (Noma'lum manbalar → ruxsat bering)
+
+            ### Yangiliklar
+            ${{ github.event.head_commit.message }}

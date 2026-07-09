@@ -1,0 +1,72 @@
+# .github/workflows/build-local.yml
+# EAS token kerak emas — GitHub'ning o'z serverida build qiladi
+# Sekinroq (15-25 daqiqa) lekin bepul va token talab qilmaydi
+
+name: Build APK (Local)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Local Android Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 33
+          build-tools: 33.0.0
+
+      - name: Install Expo CLI
+        run: npm install -g @expo/cli
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prebuild (generate android folder)
+        run: npx expo prebuild --platform android --clean
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Rename APK
+        run: |
+          mkdir -p output
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk output/botpos-printer.apk || \
+          cp android/app/build/outputs/apk/release/app-release.apk output/botpos-printer.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: botpos-printer-v${{ github.run_number }}
+          path: output/botpos-printer.apk
+          retention-days: 30
+
+      - name: Build summary
+        run: |
+          echo "## ✅ APK tayyor!" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Actions → bu workflow → Artifacts** dan yuklab oling" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Fayl: \`botpos-printer.apk\`" >> $GITHUB_STEP_SUMMARY
