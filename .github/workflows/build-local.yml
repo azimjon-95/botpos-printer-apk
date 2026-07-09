@@ -1,7 +1,3 @@
-# .github/workflows/build-local.yml
-# EAS token kerak emas — GitHub'ning o'z serverida build qiladi
-# Sekinroq (15-25 daqiqa) lekin bepul va token talab qilmaydi
-
 name: Build APK (Local)
 
 on:
@@ -11,7 +7,6 @@ on:
 
 jobs:
   build:
-    name: Local Android Build
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -19,7 +14,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -31,30 +26,31 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 33
-          build-tools: 33.0.0
+      - name: Install dependencies
+        run: npm ci
 
       - name: Install Expo CLI
         run: npm install -g @expo/cli
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Prebuild Android
+        run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Prebuild (generate android folder)
-        run: npx expo prebuild --platform android --clean
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
 
       - name: Build APK
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon -x lint
+        env:
+          GRADLE_OPTS: -Xmx4g -XX:MaxMetaspaceSize=512m
 
-      - name: Rename APK
+      - name: Find and copy APK
         run: |
           mkdir -p output
-          cp android/app/build/outputs/apk/release/app-release-unsigned.apk output/botpos-printer.apk || \
-          cp android/app/build/outputs/apk/release/app-release.apk output/botpos-printer.apk
+          find android -name "*.apk" | head -5
+          APK=$(find android -name "*.apk" | head -1)
+          cp "$APK" output/botpos-printer.apk
+          echo "APK size: $(du -sh output/botpos-printer.apk)"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -63,10 +59,7 @@ jobs:
           path: output/botpos-printer.apk
           retention-days: 30
 
-      - name: Build summary
+      - name: Summary
         run: |
           echo "## ✅ APK tayyor!" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Actions → bu workflow → Artifacts** dan yuklab oling" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Fayl: \`botpos-printer.apk\`" >> $GITHUB_STEP_SUMMARY

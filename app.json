@@ -1,20 +1,14 @@
 {
   "expo": {
-    "name": "BOT·POS Printer",
+    "name": "BOT\u00b7POS Printer",
     "slug": "botpos-printer",
     "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0a0b0f"
-    },
     "android": {
       "package": "uz.botpos.printer",
       "versionCode": 1,
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#0a0b0f"
       },
       "permissions": [
@@ -29,16 +23,23 @@
       ]
     },
     "plugins": [
-      ["react-native-ble-plx", {
-        "isBackgroundEnabled": true,
-        "modes": ["central"],
-        "bluetoothAlwaysPermission": "BOT·POS printer uchun Bluetooth kerak"
-      }],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "modes": [
+            "central"
+          ],
+          "bluetoothAlwaysPermission": "BOT\u00b7POS printer uchun Bluetooth kerak"
+        }
+      ],
       "expo-router"
     ],
     "scheme": "botpos-printer",
     "extra": {
-      "eas": { "projectId": "YOUR_EAS_PROJECT_ID" }
+      "eas": {
+        "projectId": "YOUR_EAS_PROJECT_ID"
+      }
     }
   }
 }
